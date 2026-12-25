@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Structured AI Prompt & Workflow Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            950: '#0a0f1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for sleek UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 glass-panel">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight flex items-center gap-2">
+                        Structured AI Studio
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            Gemini 3 Flash
+                        </span>
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">Schema-Enforced Prompt Engineering & Structured Output Pipeline</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Google Search Grounding Toggle -->
+                <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-800/50 cursor-pointer hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors" title="Enable live web search grounding">
+                    <input type="checkbox" id="grounding-toggle" class="sr-only peer">
+                    <div class="w-8 h-4 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        <span class="hidden sm:inline">Web Grounding</span>
+                    </span>
+                </label>
+
+                <!-- Optional API Key Modal Button -->
+                <button id="api-key-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Configure Custom API Key (Optional)">
+                    <i data-lucide="key" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button id="theme-toggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Toggle Dark/Light Theme">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Template Selector Bar -->
+        <section class="mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                    1. Select Structured Workflow Template
+                </h2>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Quick Presets:</span>
+                    <button onclick="loadPresetSample(0)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-300 transition-colors">Meeting Notes</button>
+                    <button onclick="loadPresetSample(1)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-300 transition-colors">System Design</button>
+                    <button onclick="loadPresetSample(2)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-300 transition-colors">Customer Feedback</button>
+                </div>
+            </div>
+
+            <div id="template-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Dual Column Studio Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: Input & Structured Prompt Inspector (5 cols on lg) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Input Source Box -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <label for="user-input" class="text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-indigo-500"></i>
+                            2. Raw Input / Context Data
+                        </label>
+                        <button id="clear-input-btn" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">Clear</button>
+                    </div>
+                    <textarea id="user-input" rows="6" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-y" placeholder="Paste raw meeting notes, an article, technical requirements, or any topic to analyze..."></textarea>
+                    <div class="flex items-center justify-between mt-2 text-xs text-slate-400">
+                        <span id="char-count">0 characters</span>
+                        <span>Supports unstructured text & URLs</span>
+                    </div>
+                </div>
+
+                <!-- Structured Prompt Anatomy & Schema Inspector -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-purple-500"></i>
+                            3. Structured Prompt Engineering
+                        </h3>
+                        <button id="reset-prompt-btn" class="text-xs text-indigo-500 hover:text-indigo-400 font-medium">Reset Defaults</button>
+                    </div>
+
+                    <!-- Accordion / Tabs for Prompt Engineering Components -->
+                    <div class="flex border-b border-slate-200 dark:border-slate-800 mb-3 text-xs font-medium">
+                        <button class="prompt-tab active px-3 py-2 border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400" data-tab="anatomy">Prompt Anatomy</button>
+                        <button class="prompt-tab px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300" data-tab="schema">JSON Schema</button>
+                        <button class="prompt-tab px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300" data-tab="preview">Compiled Payload</button>
+                    </div>
+
+                    <!-- Tab 1: Prompt Anatomy (Role, Objective, Constraints) -->
+                    <div id="tab-anatomy" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">System Persona / Role</label>
+                            <input type="text" id="prompt-role" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Task Objective & Reasoning Steps</label>
+                            <textarea id="prompt-objective" rows="2" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 outline-none resize-y"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Guardrails & Constraints</label>
+                            <textarea id="prompt-constraints" rows="2" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 outline-none resize-y"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Editable JSON Response Schema -->
+                    <div id="tab-schema" class="hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs text-slate-500 dark:text-slate-400">Gemini `responseSchema` (OpenAPI 3.0 subset)</span>
+                            <span id="schema-status" class="text-xs text-emerald-500 font-mono">Valid JSON</span>
+                        </div>
+                        <textarea id="prompt-schema" rows="10" class="w-full rounded-xl bg-slate-950 text-emerald-400 font-mono border border-slate-800 p-3 text-xs focus:ring-2 focus:ring-indigo-500 outline-none resize-y"></textarea>
+                    </div>
+
+                    <!-- Tab 3: Live Compiled Payload Preview -->
+                    <div id="tab-preview" class="hidden">
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Exact API request structure sent to Gemini:</p>
+                        <pre id="compiled-payload-view" class="w-full h-56 overflow-auto rounded-xl bg-slate-950 text-slate-300 font-mono border border-slate-800 p-3 text-[11px] leading-relaxed"></pre>
+                    </div>
+
+                    <!-- Execute Button -->
+                    <button id="run-btn" class="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Execute Structured Pipeline</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Structured Output Visualizer (7 cols on lg) -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm min-h-[540px] flex flex-col">
+                    
+                    <!-- Output Header & View Switcher -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500" id="status-dot"></span>
+                            <h3 class="text-sm font-semibold">Structured Output Studio</h3>
+                            <span id="latency-badge" class="hidden text-xs font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"></span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <!-- View Toggle: Rendered UI vs Raw JSON -->
+                            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                                <button id="view-ui-btn" class="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">
+                                    Rendered UI
+                                </button>
+                                <button id="view-json-btn" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                                    Raw JSON
+                                </button>
+                            </div>
+
+                            <!-- Copy & Export Actions -->
+                            <button id="copy-output-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Copy JSON to Clipboard">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                            <button id="download-json-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Download JSON File">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Output Content Area -->
+                    <div id="output-container" class="flex-1 pt-5 flex flex-col">
+                        
+                        <!-- Empty / Initial State -->
+                        <div id="empty-state" class="flex-1 flex flex-col items-center justify-center text-center p-8">
+                            <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center text-indigo-500 mb-4">
+                                <i data-lucide="braces" class="w-7 h-7"></i>
+                            </div>
+                            <h4 class="text-base font-semibold mb-1">Ready for Structured Generation</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-5 leading-relaxed">
+                                Choose a template above, load one of the quick sample presets, or paste your own text. Gemini will strictly adhere to the JSON schema to produce deterministic, UI-ready data.
+                            </p>
+                            <button onclick="loadPresetSample(0, true)" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-medium flex items-center gap-2 transition-colors">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                Run Sample Demo Now
+                            </button>
+                        </div>
+
+                        <!-- Loading Skeleton State -->
+                        <div id="loading-state" class="hidden flex-1 flex flex-col justify-center items-center p-8 text-center">
+                            <div class="relative w-14 h-14 mb-4">
+                                <div class="absolute inset-0 rounded-full border-4 border-indigo-500/20"></div>
+                                <div class="absolute inset-0 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin"></div>
+                                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></i>
+                            </div>
+                            <h4 class="text-sm font-semibold mb-1">Synthesizing Structured Response...</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm">Enforcing JSON schema constraints & validating output fields via Gemini 3 Flash.</p>
+                        </div>
+
+                        <!-- Error State -->
+                        <div id="error-state" class="hidden flex-1 flex flex-col justify-center items-center p-6 text-center">
+                            <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mb-3">
+                                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="text-sm font-semibold text-rose-500 mb-1">Pipeline Execution Error</h4>
+                            <p id="error-message" class="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-4 font-mono bg-slate-100 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800"></p>
+                            <button onclick="executePipeline()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium">Retry Request</button>
+                        </div>
+
+                        <!-- Rendered Visual UI Output -->
+                        <div id="rendered-ui-view" class="hidden space-y-5">
+                            <!-- Dynamically populated rich cards/tables -->
+                        </div>
+
+                        <!-- Raw JSON Output -->
+                        <div id="raw-json-view" class="hidden flex-1 flex flex-col">
+                            <pre id="raw-json-code" class="flex-1 w-full overflow-auto rounded-xl bg-slate-950 text-emerald-400 font-mono p-4 text-xs leading-relaxed border border-slate-800"></pre>
+                        </div>
+
+                        <!-- Grounding Citations Footer (if Web Grounding used) -->
+                        <div id="grounding-sources" class="hidden mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <h5 class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="link" class="w-3.5 h-3.5 text-indigo-500"></i>
+                                Verified Search Grounding Sources
+                            </h5>
+                            <div id="sources-list" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom API Key Modal -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-indigo-500"></i>
+                    Gemini API Configuration
+                </h3>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+                By default, this studio uses the environment's built-in runtime credentials. If you are running this standalone or wish to use your own Gemini API key, enter it below (stored only in memory).
+            </p>
+            <input type="password" id="custom-api-key" placeholder="AIzaSy..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-sm font-mono mb-4 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <div class="flex justify-end gap-2">
+                <button id="clear-key-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Use Default</button>
+                <button id="save-key-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Save Key</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // 1. TEMPLATES & STRUCTURED SCHEMAS CONFIGURATION
+        // ============================================================================
+        const TEMPLATES = [
+            {
+                id: 'exec-brief',
+                title: 'Executive Brief & Actions',
+                icon: 'briefcase',
+                color: 'text-indigo-500',
+                desc: 'Distill messy notes into executive summaries, key decisions, and prioritized action items.',
+                role: 'You are an expert Chief of Staff and Executive Strategist.',
+                objective: 'Analyze the provided input and extract a high-level executive summary, key strategic decisions made, potential risks, and a structured list of concrete action items with owners and priorities.',
+                constraints: 'Be concise, objective, and action-oriented. If an owner is not explicitly mentioned, infer the most logical role (e.g., "Engineering Lead", "Product Manager").',
+                schema: {
+                    type: "OBJECT",
+                    properties: {
+                        title: { type: "STRING" },
+                        executiveSummary: { type: "STRING" },
+                        sentimentScore: { type: "NUMBER", description: "Overall sentiment from 1 (critical) to 10 (highly positive)" },
+                        keyDecisions: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        },
+                        actionItems: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    task: { type: "STRING" },
+                                    owner: { type: "STRING" },
+                                    priority: { type: "STRING", enum: ["High", "Medium", "Low"] },
+                                    deadline: { type: "STRING" }
+                                },
+                                required: ["task", "owner", "priority"]
+                            }
+                        },
+                        risks: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    },
+                    required: ["title", "executiveSummary", "sentimentScore", "keyDecisions", "actionItems", "risks"]
+                }
+            },
+            {
+                id: 'tech-arch',
+                title: 'System Architecture Review',
+                icon: 'cpu',
+                color: 'text-purple-500',
+                desc: 'Evaluate technical specs into components, trade-offs, scalability bottlenecks, and stack choices.',
+                role: 'You are a Principal Distributed Systems Architect.',
+                objective: 'Deconstruct the technical concept or requirement into core architectural components, recommended tech stack, engineering trade-offs, and security/scalability considerations.',
+                constraints: 'Provide pragmatic, production-grade architectural advice. Highlight latency, consistency, and cost trade-offs clearly.',
+                schema: {
+                    type: "OBJECT",
+                    properties: {
+                        systemName: { type: "STRING" },
+                        architecturePattern: { type: "STRING" },
+                        summary: { type: "STRING" },
+                        components: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    name: { type: "STRING" },
+                                    responsibility: { type: "STRING" },
+                                    suggestedTech: { type: "STRING" }
+                                },
+                                required: ["name", "responsibility", "suggestedTech"]
+                            }
+                        },
+                        tradeOffs: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    decision: { type: "STRING" },
+                                    pros: { type: "STRING" },
+                                    cons: { type: "STRING" }
+                                },
+                                required: ["decision", "pros", "cons"]
+                            }
+                        },
+                        bottlenecksAndMitigations: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    },
+                    required: ["systemName", "architecturePattern", "summary", "components", "tradeOffs", "bottlenecksAndMitigations"]
+                }
+            },
+            {
+                id: 'entity-sentiment',
+                title: 'Entity & Sentiment Extractor',
+                icon: 'tags',
+                color: 'text-emerald-500',
+                desc: 'Extract structured entities, topics, user intent, and granular sentiment metrics from raw text.',
+                role: 'You are a Computational Linguist and Data Extraction Engine.',
+                objective: 'Parse the unstructured text to identify all named entities (people, organizations, products, metrics), categorize core themes, and evaluate granular sentiment.',
+                constraints: 'Ensure 100% factual grounding in the source text. Do not hallucinate entities not present or strongly implied.',
+                schema: {
+                    type: "OBJECT",
+                    properties: {
+                        primaryTopic: { type: "STRING" },
+                        overallSentiment: { type: "STRING", enum: ["Positive", "Neutral", "Negative", "Mixed"] },
+                        confidencePercentage: { type: "NUMBER" },
+                        entities: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    name: { type: "STRING" },
+                                    category: { type: "STRING", enum: ["Person", "Organization", "Product", "Location", "Metric", "Concept"] },
+                                    contextSnippet: { type: "STRING" },
+                                    sentiment: { type: "STRING", enum: ["Positive", "Neutral", "Negative"] }
+                                },
+                                required: ["name", "category", "sentiment"]
+                            }
+                        },
+                        keyThemes: {
+                            type: "ARRAY",
+                            items: { type: "STRING" }
+                        }
+                    },
+                    required: ["primaryTopic", "overallSentiment", "confidencePercentage", "entities", "keyThemes"]
+                }
+            },
+            {
+                id: 'custom-builder',
+                title: 'Custom Research & Comparison',
+                icon: 'sparkles',
+                color: 'text-amber-500',
+                desc: 'Compare options, technologies, or strategies with structured criteria scoring and recommendations.',
+                role: 'You are a Senior Research Analyst and Decision Scientist.',
+                objective: 'Conduct a structured comparative analysis of the subject matter, scoring key dimensions and delivering a clear, justified final recommendation.',
+                constraints: 'Use objective evaluation criteria. If Web Grounding is enabled, incorporate the latest factual data.',
+                schema: {
+                    type: "OBJECT",
+                    properties: {
+                        researchSubject: { type: "STRING" },
+                        verdictHeadline: { type: "STRING" },
+                        comparisonMatrix: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    optionName: { type: "STRING" },
+                                    scoreOutOf10: { type: "NUMBER" },
+                                    bestFor: { type: "STRING" },
+                                    keyStrength: { type: "STRING" },
+                                    primaryLimitation: { type: "STRING" }
+                                },
+                                required: ["optionName", "scoreOutOf10", "bestFor", "keyStrength", "primaryLimitation"]
+                            }
+                        },
+                        strategicRecommendation: { type: "STRING" }
+                    },
+                    required: ["researchSubject", "verdictHeadline", "comparisonMatrix", "strategicRecommendation"]
+                }
+            }
+        ];
+
+        // Quick One-Click Sample Presets
+        const PRESET_SAMPLES = [
+            {
+                templateId: 'exec-brief',
+                text: `Q4 Product Sync - Oct 14. Attendees: Sarah (PM), David (Eng Lead), Maya (Design), Alex (Growth).
+Sarah noted that onboarding drop-off is at 42% on step 3 (API key setup). Maya proposed an interactive sandbox mode so users can test without a key first. David confirmed Eng can build the sandbox mock layer in 1.5 sprints, though it delays the webhook refactor to November. Everyone agreed to prioritize the Sandbox Onboarding for the Nov 1 release. Alex will prepare new onboarding email sequences by Friday. Risk: third-party rate limits if sandbox traffic spikes—David to implement Redis token-bucket rate limiting before launch.`
+            },
+            {
+                templateId: 'tech-arch',
+                text: `We need to design a real-time collaborative whiteboard application supporting up to 500 concurrent users per board, sub-50ms cursor sync latency, persistent board snapshots, undo/redo history, and export to PNG/SVG. Expected peak load is 50,000 active boards globally.`
+            },
+            {
+                templateId: 'entity-sentiment',
+                text: `Customer Review #8841: "We migrated our entire analytics pipeline from Snowflake to ClickHouse Cloud last month. Query latency dropped by 78% and our monthly compute bill fell from $14,200 to $5,800! However, the initial setup documentation for Kafka ingestion was confusing, and their support team took 36 hours to respond to our ticket. Overall, our data engineering lead Marcus is thrilled with the raw speed."`
+            }
+        ];
+
+        // ============================================================================
+        // 2. APPLICATION STATE
+        // ============================================================================
+        let currentTemplate = TEMPLATES[0];
+        let customApiKey = "";
+        let lastGeneratedData = null;
+        let currentOutputView = 'ui'; // 'ui' | 'json'
+
+        // ============================================================================
+        // 3. INITIALIZATION & UI BINDINGS
+        // ============================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderTemplateCards();
+            selectTemplate(TEMPLATES[0].id);
+            setupEventListeners();
+        });
+
+        function renderTemplateCards() {
+            const container = document.getElementById('template-cards');
+            container.innerHTML = TEMPLATES.map(tpl => `
+                <button onclick="selectTemplate('${tpl.id}')" id="tpl-card-${tpl.id}"
+                    class="text-left p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-2 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500">
+                    <div class="flex items-center justify-between w-full">
+                        <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center ${tpl.color}">
+                            <i data-lucide="${tpl.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <span class="tpl-badge hidden text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">Active</span>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100">${tpl.title}</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">${tpl.desc}</p>
+                    </div>
+                </button>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function selectTemplate(templateId) {
+            const tpl = TEMPLATES.find(t => t.id === templateId);
+            if (!tpl) return;
+            currentTemplate = tpl;
+
+            // Update card active visuals
+            TEMPLATES.forEach(t => {
+                const card = document.getElementById(`tpl-card-${t.id}`);
+                const badge = card.querySelector('.tpl-badge');
+                if (t.id === templateId) {
+                    card.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-500', 'bg-indigo-50/30', 'dark:bg-indigo-950/20');
+                    badge.classList.remove('hidden');
+                } else {
+                    card.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500', 'bg-indigo-50/30', 'dark:bg-indigo-950/20');
+                    badge.classList.add('hidden');
+                }
+            });
+
+            // Populate prompt engineering fields
+            document.getElementById('prompt-role').value = tpl.role;
+            document.getElementById('prompt-objective').value = tpl.objective;
+            document.getElementById('prompt-constraints').value = tpl.constraints;
+            document.getElementById('prompt-schema').value = JSON.stringify(tpl.schema, null, 2);
+            validateSchemaEditor();
+            updateCompiledPayloadPreview();
+        }
+
+        function loadPresetSample(index, autoRun = false) {
+            const preset = PRESET_SAMPLES[index];
+            if (!preset) return;
+            selectTemplate(preset.templateId);
+            const inputEl = document.getElementById('user-input');
+            inputEl.value = preset.text;
+            updateCharCount();
+            updateCompiledPayloadPreview();
+            showToast(`Loaded sample preset: ${currentTemplate.title}`);
+            if (autoRun) {
+                executePipeline();
+            }
+        }
+
+        function setupEventListeners() {
+            // Theme toggle
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // Character counter & live payload update
+            const userInput = document.getElementById('user-input');
+            userInput.addEventListener('input', () => {
+                updateCharCount();
+                updateCompiledPayloadPreview();
+            });
+
+            document.getElementById('clear-input-btn').addEventListener('click', () => {
+                userInput.value = '';
+                updateCharCount();
+                updateCompiledPayloadPreview();
+            });
+
+            // Prompt engineering tabs
+            document.querySelectorAll('.prompt-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.prompt-tab').forEach(b => {
+                        b.classList.remove('active', 'border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400');
+                        b.classList.add('border-transparent', 'text-slate-500');
+                    });
+                    btn.classList.add('active', 'border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400');
+                    btn.classList.remove('border-transparent', 'text-slate-500');
+
+                    const target = btn.dataset.tab;
+                    ['anatomy', 'schema', 'preview'].forEach(t => {
+                        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+                    });
+                    if (target === 'preview') updateCompiledPayloadPreview();
+                });
+            });
+
+            // Live schema JSON validation
+            document.getElementById('prompt-schema').addEventListener('input', () => {
+                validateSchemaEditor();
+                updateCompiledPayloadPreview();
+            });
+
+            ['prompt-role', 'prompt-objective', 'prompt-constraints', 'grounding-toggle'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateCompiledPayloadPreview);
+                document.getElementById(id).addEventListener('change', updateCompiledPayloadPreview);
+            });
+
+            // Reset prompt defaults
+            document.getElementById('reset-prompt-btn').addEventListener('click', () => {
+                selectTemplate(currentTemplate.id);
+                showToast('Reset prompt anatomy & schema to template defaults');
+            });
+
+            // Execute pipeline
+            document.getElementById('run-btn').addEventListener('click', executePipeline);
+
+            // Output view switcher
+            document.getElementById('view-ui-btn').addEventListener('click', () => switchOutputView('ui'));
+            document.getElementById('view-json-btn').addEventListener('click', () => switchOutputView('json'));
+
+            // Copy & Export
+            document.getElementById('copy-output-btn').addEventListener('click', copyJsonToClipboard);
+            document.getElementById('download-json-btn').addEventListener('click', downloadJsonFile);
+
+            // API Key Modal
+            const modal = document.getElementById('api-modal');
+            document.getElementById('api-key-btn').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('close-modal-btn').addEventListener('click', () => modal.classList.add('hidden'));
+            document.getElementById('save-key-btn').addEventListener('click', () => {
+                customApiKey = document.getElementById('custom-api-key').value.trim();
+                modal.classList.add('hidden');
+                showToast(customApiKey ? 'Custom API key saved for session' : 'Using default runtime credentials');
+            });
+            document.getElementById('clear-key-btn').addEventListener('click', () => {
+                customApiKey = '';
+                document.getElementById('custom-api-key').value = '';
+                modal.classList.add('hidden');
+                showToast('Cleared custom API key');
+            });
+        }
+
+        function updateCharCount() {
+            const len = document.getElementById('user-input').value.length;
+            document.getElementById('char-count').textContent = `${len.toLocaleString()} characters`;
+        }
+
+        function validateSchemaEditor() {
+            const statusEl = document.getElementById('schema-status');
+            try {
+                JSON.parse(document.getElementById('prompt-schema').value);
+                statusEl.textContent = 'Valid JSON';
+                statusEl.className = 'text-xs text-emerald-500 font-mono';
+                return true;
+            } catch (e) {
+                statusEl.textContent = 'Invalid JSON';
+                statusEl.className = 'text-xs text-rose-500 font-mono';
+                return false;
+            }
+        }
+
+        function buildApiPayload() {
+            const userText = document.getElementById('user-input').value.trim();
+            const role = document.getElementById('prompt-role').value.trim();
+            const objective = document.getElementById('prompt-objective').value.trim();
+            const constraints = document.getElementById('prompt-constraints').value.trim();
+            const useGrounding = document.getElementById('grounding-toggle').checked;
+
+            let parsedSchema = currentTemplate.schema;
+            try {
+                parsedSchema = JSON.parse(document.getElementById('prompt-schema').value);
+            } catch (e) {
+                // Fallback to template schema if user is mid-edit
+            }
+
+            const systemInstructionText = [
+                `ROLE: ${role}`,
+                `OBJECTIVE: ${objective}`,
+                `CONSTRAINTS: ${constraints}`,
+                `OUTPUT FORMAT: Respond strictly with valid JSON matching the provided schema.`
+            ].join('\n\n');
+
+            const payload = {
+                contents: [
+                    {
+                        parts: [{ text: userText || "[Awaiting user input...]" }]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemInstructionText }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: parsedSchema
+                }
+            };
+
+            if (useGrounding) {
+                payload.tools = [{ google_search: {} }];
+            }
+
+            return payload;
+        }
+
+        function updateCompiledPayloadPreview() {
+            const payload = buildApiPayload();
+            document.getElementById('compiled-payload-view').textContent = JSON.stringify(payload, null, 2);
+        }
+
+        // ============================================================================
+        // 4. GEMINI API INTEGRATION WITH EXPONENTIAL BACKOFF
+        // ============================================================================
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errBody = await response.text();
+                        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                            await new Promise(res => setTimeout(res, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`HTTP ${response.status}: ${errBody || response.statusText}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function executePipeline() {
+            const userText = document.getElementById('user-input').value.trim();
+            if (!userText) {
+                showToast('Please enter some input text or click a sample preset first.', 'error');
+                document.getElementById('user-input').focus();
+                return;
+            }
+
+            if (!validateSchemaEditor()) {
+                showToast('Fix JSON syntax errors in the Response Schema tab before running.', 'error');
+                return;
+            }
+
+            // UI Loading State
+            const runBtn = document.getElementById('run-btn');
+            runBtn.disabled = true;
+            setOutputState('loading');
+            const startTime = performance.now();
+
+            try {
+                const payload = buildApiPayload();
+                const apiKey = customApiKey || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const candidate = result?.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text;
+
+                if (!rawText) {
+                    throw new Error('Model returned an empty response or unexpected payload structure.');
+                }
+
+                // Parse guaranteed JSON response
+                const parsedData = JSON.parse(rawText);
+                lastGeneratedData = parsedData;
+
+                // Extract grounding citations if present
+                const groundingChunks = candidate?.groundingMetadata?.groundingAttributions ||
+                                        candidate?.groundingMetadata?.groundingChunks || [];
+                renderGroundingSources(groundingChunks);
+
+                // Calculate latency
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+                const latencyBadge = document.getElementById('latency-badge');
+                latencyBadge.textContent = `${elapsed}s`;
+                latencyBadge.classList.remove('hidden');
+
+                // Render both Raw JSON and Adaptive UI Cards
+                document.getElementById('raw-json-code').textContent = JSON.stringify(parsedData, null, 2);
+                renderAdaptiveStructuredUI(parsedData);
+                setOutputState('success');
+                showToast('Structured output generated & validated!');
+
+            } catch (error) {
+                document.getElementById('error-message').textContent = error.message || 'Unknown error occurred during API call.';
+                setOutputState('error');
+            } finally {
+                runBtn.disabled = false;
+            }
+        }
+
+        function setOutputState(state) {
+            const emptyEl = document.getElementById('empty-state');
+            const loadingEl = document.getElementById('loading-state');
+            const errorEl = document.getElementById('error-state');
+            const uiViewEl = document.getElementById('rendered-ui-view');
+            const jsonViewEl = document.getElementById('raw-json-view');
+            const dot = document.getElementById('status-dot');
+
+            emptyEl.classList.add('hidden');
+            loadingEl.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            uiViewEl.classList.add('hidden');
+            jsonViewEl.classList.add('hidden');
+
+            if (state === 'loading') {
+                loadingEl.classList.remove('hidden');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+            } else if (state === 'error') {
+                errorEl.classList.remove('hidden');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+            } else if (state === 'success') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (currentOutputView === 'ui') {
+                    uiViewEl.classList.remove('hidden');
+                } else {
+                    jsonViewEl.classList.remove('hidden');
+                }
+            }
+        }
+
+        function switchOutputView(view) {
+            currentOutputView = view;
+            const uiBtn = document.getElementById('view-ui-btn');
+            const jsonBtn = document.getElementById('view-json-btn');
+
+            if (view === 'ui') {
+                uiBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                jsonBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            } else {
+                jsonBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                uiBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            }
+
+            if (lastGeneratedData) {
+                setOutputState('success');
+            }
+        }
+
+        // ============================================================================
+        // 5. ADAPTIVE STRUCTURED JSON-TO-UI RENDERER
+        // ============================================================================
+        function renderAdaptiveStructuredUI(data) {
+            const container = document.getElementById('rendered-ui-view');
+            container.innerHTML = '';
+
+            // Dynamically renders any arbitrary JSON structure into clean, structured UI cards, badges, and tables
+            Object.entries(data).forEach(([key, value]) => {
+                const formattedLabel = key
+                    .replace(/([A-Z])/g, ' $1')
+                    .replace(/^./, str => str.toUpperCase())
+                    .trim();
+
+                const section = document.createElement('div');
+                section.className = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4';
+
+                // 1. Primitive String or Number
+                if (typeof value === 'string' || typeof value === 'number') {
+                    const isScore = typeof value === 'number';
+                    section.innerHTML = `
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">${escapeHtml(formattedLabel)}</div>
+                        ${isScore
+                            ? `<div class="flex items-center gap-3">
+                                 <span class="text-2xl font-bold text-indigo-500">${value}</span>
+                                 <div class="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden max-w-xs">
+                                     <div class="h-full bg-indigo-500 rounded-full" style="width: ${Math.min(100, value <= 10 ? value * 10 : value)}%"></div>
+                                 </div>
+                               </div>`
+                            : `<div class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-medium">${escapeHtml(String(value))}</div>`
+                        }
+                    `;
+                }
+                // 2. Array of Primitives (Tags / Bullet List)
+                else if (Array.isArray(value) && (value.length === 0 || typeof value[0] !== 'object')) {
+                    section.innerHTML = `
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">${escapeHtml(formattedLabel)}</div>
+                        <ul class="space-y-1.5">
+                            ${value.map(item => `
+                                <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0"></span>
+                                    <span>${escapeHtml(String(item))}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    `;
+                }
+                // 3. Array of Objects (Responsive Structured Table / Cards)
+                else if (Array.isArray(value) && typeof value[0] === 'object') {
+                    const headers = Object.keys(value[0]);
+                    section.innerHTML = `
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
+                            <span>${escapeHtml(formattedLabel)}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">${value.length} items</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                                        ${headers.map(h => `<th class="py-2.5 px-3 font-semibold uppercase tracking-wider text-[10px]">${escapeHtml(h.replace(/([A-Z])/g, ' $1'))}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950">
+                                    ${value.map(row => `
+                                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors">
+                                            ${headers.map(h => `<td class="py-2.5 px-3 text-slate-700 dark:text-slate-300 align-top">${formatCellBadge(row[h])}</td>`).join('')}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                // 4. Nested Object
+                else if (typeof value === 'object' && value !== null) {
+                    section.innerHTML = `
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">${escapeHtml(formattedLabel)}</div>
+                        <pre class="text-xs font-mono text-slate-700 dark:text-slate-300 overflow-x-auto">${escapeHtml(JSON.stringify(value, null, 2))}</pre>
+                    `;
+                }
+
+                container.appendChild(section);
+            });
+        }
+
+        function formatCellBadge(val) {
+            const str = String(val ?? '-');
+            const lower = str.toLowerCase();
+            if (['high', 'negative', 'critical'].includes(lower)) {
+                return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-500 border border-rose-500/20">${escapeHtml(str)}</span>`;
+            }
+            if (['medium', 'mixed', 'neutral'].includes(lower)) {
+                return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">${escapeHtml(str)}</span>`;
+            }
+            if (['low', 'positive'].includes(lower)) {
+                return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">${escapeHtml(str)}</span>`;
+            }
+            return escapeHtml(str);
+        }
+
+        function renderGroundingSources(chunks) {
+            const wrapper = document.getElementById('grounding-sources');
+            const list = document.getElementById('sources-list');
+            const validSources = chunks
+                .map(c => ({
+                    uri: c.web?.uri || c.uri,
+                    title: c.web?.title || c.title
+                }))
+                .filter(s => s.uri && s.title);
+
+            if (validSources.length === 0) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+
+            list.innerHTML = validSources.map(s => `
+                <a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/10 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-500 border border-slate-200 dark:border-slate-700 transition-colors">
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                    <span class="truncate max-w-[200px]">${escapeHtml(s.title)}</span>
+                </a>
+            `).join('');
+            wrapper.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // ============================================================================
+        // 6. UTILITIES (CLIPBOARD, EXPORT, TOASTS, SANITIZATION)
+        // ============================================================================
+        function copyJsonToClipboard() {
+            if (!lastGeneratedData) {
+                showToast('Nothing to copy yet. Run a prompt first.', 'error');
+                return;
+            }
+            const jsonStr = JSON.stringify(lastGeneratedData, null, 2);
+            const textarea = document.createElement('textarea');
+            textarea.value = jsonStr;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Structured JSON copied to clipboard!');
+            } catch (err) {
+                showToast('Failed to copy text.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function downloadJsonFile() {
+            if (!lastGeneratedData) {
+                showToast('Nothing to export yet. Run a prompt first.', 'error');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(lastGeneratedData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentTemplate.id}-output-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported JSON file!');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white border-rose-500'
+                : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700';
+
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
